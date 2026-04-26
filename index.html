@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+
+  <!-- PWA iOS -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MuscLog">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#000000">
+
+  <title>MuscLog</title>
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            accent:     '#00FF88',
+            'accent-2': '#00BFFF',
+          },
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui'] },
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* ── Reset & base ──────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%; height: 100dvh;
+      margin: 0; padding: 0;
+      background: #000;
+      font-family: 'Inter', sans-serif;
+      color: #fff;
+      overscroll-behavior: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* ── Safe areas ────────────────────────────────────── */
+    .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
+    .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+    /* ── Glassmorphism ─────────────────────────────────── */
+    .glass {
+      background: rgba(255,255,255,.06);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255,255,255,.09);
+    }
+    .glass-card {
+      background: rgba(255,255,255,.05);
+      backdrop-filter: blur(32px);
+      -webkit-backdrop-filter: blur(32px);
+      border: 1px solid rgba(255,255,255,.1);
+    }
+    .glass-input {
+      background: rgba(255,255,255,.07);
+      border: 1.5px solid rgba(255,255,255,.1);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: border-color .2s, background .2s, box-shadow .2s;
+    }
+    .glass-input:focus {
+      outline: none;
+      border-color: rgba(0,255,136,.55);
+      background: rgba(0,255,136,.05);
+      box-shadow: 0 0 0 3px rgba(0,255,136,.12);
+    }
+    .glass-input::placeholder { color: rgba(255,255,255,.28); }
+
+    /* ── Accent button ─────────────────────────────────── */
+    .btn-accent {
+      background: #00FF88;
+      color: #000;
+      font-weight: 800;
+      border-radius: 16px;
+      transition: transform .15s, box-shadow .15s, filter .15s;
+      box-shadow: 0 0 22px rgba(0,255,136,.35), 0 0 60px rgba(0,255,136,.12);
+    }
+    .btn-accent:active { transform: scale(.96); filter: brightness(.92); }
+
+    .btn-ghost {
+      border: 1.5px solid rgba(0,255,136,.35);
+      color: #00FF88;
+      border-radius: 16px;
+      font-weight: 700;
+      background: rgba(0,255,136,.06);
+      transition: transform .15s, background .2s;
+    }
+    .btn-ghost:active { transform: scale(.96); background: rgba(0,255,136,.12); }
+
+    /* ── Tab bar ────────────────────────────────────────── */
+    .tab-bar {
+      background: rgba(8,8,8,.96);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-top: 1px solid rgba(255,255,255,.08);
+    }
+
+    /* ── Scrollbar hide ─────────────────────────────────── */
+    .no-scroll::-webkit-scrollbar { display: none; }
+    .no-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* ── Animations ─────────────────────────────────────── */
+    @keyframes slideUp {
+      from { transform: translateY(18px); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; } to { opacity: 1; }
+    }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20%,60% { transform: translateX(-6px); }
+      40%,80% { transform: translateX(6px); }
+    }
+    @keyframes toastIn {
+      from { transform: translateX(-50%) translateY(-110%); opacity: 0; }
+      to   { transform: translateX(-50%) translateY(0);     opacity: 1; }
+    }
+    @keyframes toastOut {
+      from { transform: translateX(-50%) translateY(0);     opacity: 1; }
+      to   { transform: translateX(-50%) translateY(-110%); opacity: 0; }
+    }
+
+    .anim-slide-up  { animation: slideUp .28s cubic-bezier(.22,.68,0,1.2) forwards; }
+    .anim-fade-in   { animation: fadeIn  .25s ease forwards; }
+    .anim-shake     { animation: shake   .3s  ease; }
+
+    .card-exit {
+      transition: transform .2s ease, opacity .2s ease;
+      transform: translateX(-110%);
+      opacity: 0;
+    }
+
+    /* ── Gradient text ──────────────────────────────────── */
+    .grad-text {
+      background: linear-gradient(135deg, #00FF88 0%, #00BFFF 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* ── Background orbs ────────────────────────────────── */
+    .orb {
+      position: fixed; border-radius: 50%;
+      filter: blur(90px); pointer-events: none; z-index: 0;
+    }
+    .orb-green  { width: 340px; height: 340px; background: #00FF88; opacity: .1; top: -120px; right: -100px; }
+    .orb-blue   { width: 280px; height: 280px; background: #0066FF; opacity: .08; bottom: 80px; left: -80px; }
+
+    /* ── Number inputs – hide spinners ──────────────────── */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type=number] { -moz-appearance: textfield; }
+
+    /* ── Toast ──────────────────────────────────────────── */
+    #toast {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 0px) + 14px);
+      left: 50%; transform: translateX(-50%) translateY(-110%);
+      z-index: 9999; pointer-events: none;
+      white-space: nowrap;
+    }
+    #toast.show  { animation: toastIn  .35s cubic-bezier(.22,.68,0,1.2) forwards; }
+    #toast.hide  { animation: toastOut .3s  ease forwards; }
+
+    /* ── Datalist / autocomplete ────────────────────────── */
+    input[list] { cursor: text; }
+
+    /* ── Stat pill ──────────────────────────────────────── */
+    .stat-pill {
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 12px;
+      padding: 8px 10px;
+      text-align: center;
+      flex: 1;
+    }
+
+    /* ── Volume badge ───────────────────────────────────── */
+    .vol-badge {
+      background: rgba(0,255,136,.12);
+      border: 1px solid rgba(0,255,136,.2);
+      border-radius: 10px;
+      padding: 2px 8px;
+    }
+  </style>
+</head>
+
+<body class="overflow-hidden">
+
+  <!-- Background ambiance -->
+  <div class="orb orb-green" aria-hidden="true"></div>
+  <div class="orb orb-blue"  aria-hidden="true"></div>
+
+  <!-- Toast -->
+  <div id="toast" role="status" aria-live="polite">
+    <div class="glass rounded-2xl px-4 py-2.5 flex items-center gap-2.5 shadow-xl">
+      <span id="toast-icon" class="text-base font-black">✓</span>
+      <span id="toast-msg"  class="text-sm font-semibold"></span>
+    </div>
+  </div>
+
+  <!-- Datalist for exercise suggestions -->
+  <datalist id="exercise-suggestions">
+    <option value="Développé couché">
+    <option value="Développé incliné">
+    <option value="Développé militaire">
+    <option value="Squat barre">
+    <option value="Squat goblet">
+    <option value="Soulevé de terre">
+    <option value="Soulevé de terre roumain">
+    <option value="Hip thrust">
+    <option value="Tractions">
+    <option value="Tirage horizontal">
+    <option value="Tirage nuque">
+    <option value="Curl biceps barre">
+    <option value="Curl biceps haltères">
+    <option value="Curl marteau">
+    <option value="Extensions triceps poulie">
+    <option value="Dips triceps">
+    <option value="Élévations latérales">
+    <option value="Élévations frontales">
+    <option value="Leg press">
+    <option value="Fentes avant">
+    <option value="Presse à cuisses">
+    <option value="Leg curl">
+    <option value="Leg extension">
+    <option value="Mollets debout">
+    <option value="Crunch abdominaux">
+    <option value="Planche">
+    <option value="Gainage latéral">
+    <option value="Face pull">
+    <option value="Rowing haltère">
+    <option value="Écarté couché">
+    <option value="Pull-over">
+  </datalist>
+
+  <!-- ╔══════════════════════════════════╗ -->
+  <!-- ║          APP SHELL               ║ -->
+  <!-- ╚══════════════════════════════════╝ -->
+  <div id="app" class="relative z-10 flex flex-col" style="height:100dvh;">
+
+    <!-- ── HEADER ──────────────────────────────────────── -->
+    <header class="glass pt-safe px-5 py-3 flex items-center justify-between flex-shrink-0">
+      <div>
+        <h1 class="text-[22px] font-black tracking-tight leading-none">
+          <span class="grad-text">MUSCL</span><span>LOG</span>
+        </h1>
+        <p id="header-sub" class="text-[11px] text-white/40 font-medium mt-0.5">Session en cours</p>
+      </div>
+      <div class="glass rounded-xl px-3 py-1.5 flex items-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-accent" id="timer-dot"></span>
+        <span id="timer" class="text-accent font-mono text-sm font-bold tabular-nums">00:00</span>
+      </div>
+    </header>
+
+    <!-- ── MAIN CONTENT ────────────────────────────────── -->
+    <main class="flex-1 overflow-hidden">
+
+      <!-- ═══ TAB: TRAINING ═══ -->
+      <section id="view-training" class="h-full flex flex-col overflow-hidden">
+
+        <!-- Form card -->
+        <div class="px-4 pt-4 pb-1 flex-shrink-0">
+          <div class="glass-card rounded-[28px] p-4">
+            <p class="text-[10px] font-bold text-white/40 uppercase tracking-[.15em] mb-3">Nouvel exercice</p>
+
+            <!-- Name -->
+            <input
+              id="inp-name"
+              type="text"
+              list="exercise-suggestions"
+              class="glass-input w-full rounded-2xl px-4 py-3.5 text-[15px] font-medium mb-2.5"
+              placeholder="Nom de l'exercice…"
+              autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false"
+            >
+
+            <!-- Weight / Reps / Sets -->
+            <div class="grid grid-cols-3 gap-2 mb-3">
+              <div>
+                <label class="text-[10px] text-white/35 font-semibold block mb-1 pl-1">Charge (kg)</label>
+                <input id="inp-weight" type="number" min="0" step="0.5"
+                  class="glass-input w-full rounded-xl px-2 py-3 text-center text-[15px] font-bold"
+                  placeholder="0">
+              </div>
+              <div>
+                <label class="text-[10px] text-white/35 font-semibold block mb-1 pl-1">Répétitions</label>
+                <input id="inp-reps" type="number" min="0" step="1"
+                  class="glass-input w-full rounded-xl px-2 py-3 text-center text-[15px] font-bold"
+                  placeholder="0">
+              </div>
+              <div>
+                <label class="text-[10px] text-white/35 font-semibold block mb-1 pl-1">Séries</label>
+                <input id="inp-sets" type="number" min="0" step="1"
+                  class="glass-input w-full rounded-xl px-2 py-3 text-center text-[15px] font-bold"
+                  placeholder="0">
+              </div>
+            </div>
+
+            <!-- Add button -->
+            <button id="btn-add" class="btn-accent w-full py-4 text-[14px]">
+              + Ajouter l'exercice
+            </button>
+          </div>
+        </div>
+
+        <!-- Session list -->
+        <div class="flex-1 overflow-y-auto no-scroll px-4 pt-3 pb-2">
+          <div class="flex items-center justify-between mb-2.5">
+            <p class="text-[10px] font-bold text-white/40 uppercase tracking-[.15em]">Session actuelle</p>
+            <span id="ex-count" class="text-[11px] font-bold text-accent">0 exercice</span>
+          </div>
+
+          <!-- Empty state -->
+          <div id="empty-state" class="flex flex-col items-center justify-center py-14 anim-fade-in">
+            <div class="text-5xl mb-3">🏋️</div>
+            <p class="text-white/25 text-sm text-center leading-relaxed">
+              Aucun exercice pour l'instant.<br>Lance-toi !
+            </p>
+          </div>
+
+          <!-- Cards -->
+          <div id="ex-list" class="space-y-2"></div>
+
+          <!-- Finish button -->
+          <div id="btn-finish-wrap" class="hidden pt-3 pb-5">
+            <button id="btn-finish" class="btn-ghost w-full py-4 text-sm">
+              Terminer la séance &nbsp;✓
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══ TAB: HISTORY ═══ -->
+      <section id="view-history" class="h-full overflow-y-auto no-scroll px-4 pt-4 pb-4 hidden">
+
+        <!-- Empty state -->
+        <div id="hist-empty" class="flex flex-col items-center justify-center py-24 anim-fade-in">
+          <div class="text-5xl mb-3">📊</div>
+          <p class="text-white/25 text-sm text-center leading-relaxed">
+            Aucune séance enregistrée.<br>Termine ton entraînement pour commencer.
+          </p>
+        </div>
+
+        <!-- History cards -->
+        <div id="hist-list" class="space-y-4"></div>
+      </section>
+
+    </main>
+
+    <!-- ── TAB BAR ──────────────────────────────────────── -->
+    <nav class="tab-bar pb-safe flex-shrink-0">
+      <div class="flex">
+        <button id="tab-training" onclick="App.switchTab('training')"
+          class="flex-1 flex flex-col items-center gap-1 py-3 transition-colors duration-150">
+          <!-- Barbell icon -->
+          <svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="6" y1="12" x2="18" y2="12"/>
+            <line x1="6" y1="4"  x2="6"  y2="20"/>
+            <line x1="18" y1="4" x2="18" y2="20"/>
+            <line x1="2" y1="8"  x2="6"  y2="8"/>
+            <line x1="2" y1="16" x2="6"  y2="16"/>
+            <line x1="18" y1="8" x2="22" y2="8"/>
+            <line x1="18" y1="16" x2="22" y2="16"/>
+          </svg>
+          <span class="text-[11px] font-semibold">Entraînement</span>
+        </button>
+
+        <button id="tab-history" onclick="App.switchTab('history')"
+          class="flex-1 flex flex-col items-center gap-1 py-3 transition-colors duration-150">
+          <!-- Clock icon -->
+          <svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
+          </svg>
+          <span class="text-[11px] font-semibold">Historique</span>
+        </button>
+      </div>
+    </nav>
+
+  </div><!-- /app -->
+
+
+  <script>
+  (() => {
+    'use strict';
+
+    // ─────────────────────────────────────────────────────
+    // STORAGE HELPERS
+    // ─────────────────────────────────────────────────────
+    const store = {
+      getSessions()        { return JSON.parse(localStorage.getItem('ml_sessions')     || '[]'); },
+      saveSessions(d)      { localStorage.setItem('ml_sessions',     JSON.stringify(d)); },
+      getCurrent()         { return JSON.parse(localStorage.getItem('ml_current')      || '[]'); },
+      saveCurrent(d)       { localStorage.setItem('ml_current',      JSON.stringify(d)); },
+      getStart()           { return localStorage.getItem('ml_start')  || null; },
+      saveStart(t)         { localStorage.setItem('ml_start', String(t)); },
+      clearStart()         { localStorage.removeItem('ml_start'); },
+    };
+
+    // ─────────────────────────────────────────────────────
+    // APP STATE
+    // ─────────────────────────────────────────────────────
+    let currentSession  = [];
+    let sessionStart    = null;   // ms timestamp
+    let timerInterval   = null;
+    let currentTab      = 'training';
+
+    // ─────────────────────────────────────────────────────
+    // TIMER
+    // ─────────────────────────────────────────────────────
+    function startTimer() {
+      clearInterval(timerInterval);
+      const el   = document.getElementById('timer');
+      const dot  = document.getElementById('timer-dot');
+      dot.style.opacity = '1';
+      timerInterval = setInterval(() => {
+        const ms  = Date.now() - sessionStart;
+        const m   = Math.floor(ms / 60000);
+        const s   = Math.floor((ms % 60000) / 1000);
+        el.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+      }, 1000);
+    }
+
+    function stopTimer() {
+      clearInterval(timerInterval);
+      document.getElementById('timer').textContent = '00:00';
+      document.getElementById('timer-dot').style.opacity = '.3';
+    }
+
+    // ─────────────────────────────────────────────────────
+    // TOAST
+    // ─────────────────────────────────────────────────────
+    let _toastTimer;
+    function toast(msg, ok = true) {
+      const el  = document.getElementById('toast');
+      const ico = document.getElementById('toast-icon');
+      const txt = document.getElementById('toast-msg');
+      ico.textContent  = ok ? '✓' : '!';
+      ico.style.color  = ok ? '#00FF88' : '#f87171';
+      txt.textContent  = msg;
+      el.className     = 'show';
+      clearTimeout(_toastTimer);
+      _toastTimer = setTimeout(() => { el.className = 'hide'; }, 2400);
+    }
+
+    // ─────────────────────────────────────────────────────
+    // HAPTICS (if available)
+    // ─────────────────────────────────────────────────────
+    function vibrate(pattern = [10]) {
+      try { navigator.vibrate && navigator.vibrate(pattern); } catch(_) {}
+    }
+
+    // ─────────────────────────────────────────────────────
+    // TAB SWITCHING
+    // ─────────────────────────────────────────────────────
+    function switchTab(tab) {
+      currentTab = tab;
+
+      const isTraining = tab === 'training';
+      document.getElementById('view-training').classList.toggle('hidden', !isTraining);
+      document.getElementById('view-history').classList.toggle('hidden',  isTraining);
+
+      const accent = '#00FF88', muted = 'rgba(255,255,255,.35)';
+      document.getElementById('tab-training').style.color = isTraining ? accent : muted;
+      document.getElementById('tab-history').style.color  = isTraining ? muted  : accent;
+
+      const sub = document.getElementById('header-sub');
+      if (isTraining) {
+        sub.textContent = 'Session en cours';
+      } else {
+        const n = store.getSessions().length;
+        sub.textContent = n === 0 ? 'Aucune séance' : `${n} séance${n > 1 ? 's' : ''} enregistrée${n > 1 ? 's' : ''}`;
+        renderHistory();
+      }
+    }
+
+    // ─────────────────────────────────────────────────────
+    // RENDER CURRENT SESSION
+    // ─────────────────────────────────────────────────────
+    function renderSession() {
+      const list    = document.getElementById('ex-list');
+      const empty   = document.getElementById('empty-state');
+      const finish  = document.getElementById('btn-finish-wrap');
+      const count   = document.getElementById('ex-count');
+      const n       = currentSession.length;
+
+      count.textContent = `${n} exercice${n > 1 ? 's' : ''}`;
+
+      if (n === 0) {
+        empty.classList.remove('hidden');
+        finish.classList.add('hidden');
+        list.innerHTML = '';
+        return;
+      }
+
+      empty.classList.add('hidden');
+      finish.classList.remove('hidden');
+
+      list.innerHTML = currentSession.map((ex, i) => {
+        const vol = ex.weight > 0 && ex.reps > 0
+          ? (ex.weight * ex.reps * (ex.sets || 1)).toFixed(0)
+          : null;
+
+        return `
+        <div id="card-${ex.id}" class="glass-card rounded-[22px] p-4 anim-slide-up"
+             style="animation-delay:${i * 40}ms">
+          <div class="flex items-start gap-3">
+            <!-- Index badge -->
+            <span class="mt-0.5 w-6 h-6 rounded-lg flex-shrink-0 flex items-center justify-center
+                         text-[11px] font-black text-accent"
+                  style="background:rgba(0,255,136,.1)">${i + 1}</span>
+
+            <!-- Info -->
+            <div class="flex-1 min-w-0">
+              <p class="font-bold text-[15px] truncate mb-2">${esc(ex.name)}</p>
+              <div class="flex items-center gap-2 flex-wrap">
+                ${ex.weight > 0 ? `
+                <div class="stat-pill">
+                  <p class="text-[17px] font-black text-white leading-none">${ex.weight}</p>
+                  <p class="text-[10px] text-white/40 mt-0.5">kg</p>
+                </div>` : ''}
+                ${ex.reps > 0 ? `
+                <div class="stat-pill">
+                  <p class="text-[17px] font-black text-white leading-none">${ex.reps}</p>
+                  <p class="text-[10px] text-white/40 mt-0.5">reps</p>
+                </div>` : ''}
+                ${ex.sets > 0 ? `
+                <div class="stat-pill">
+                  <p class="text-[17px] font-black text-white leading-none">${ex.sets}</p>
+                  <p class="text-[10px] text-white/40 mt-0.5">séries</p>
+                </div>` : ''}
+                ${vol ? `
+                <div class="vol-badge">
+                  <span class="text-[12px] font-black text-accent">${vol} kg·vol</span>
+                </div>` : ''}
+              </div>
+            </div>
+
+            <!-- Delete -->
+            <button onclick="App.removeExercise('${ex.id}')"
+              class="flex-shrink-0 w-8 h-8 rounded-xl flex items-center justify-center
+                     transition-colors"
+              style="background:rgba(248,113,113,.1); color:#f87171;"
+              aria-label="Supprimer">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"
+                   stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <path d="M18 6L6 18M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    // ─────────────────────────────────────────────────────
+    // ADD EXERCISE
+    // ─────────────────────────────────────────────────────
+    function addExercise() {
+      const name   = document.getElementById('inp-name').value.trim();
+      const weight = parseFloat(document.getElementById('inp-weight').value) || 0;
+      const reps   = parseInt(document.getElementById('inp-reps').value)    || 0;
+      const sets   = parseInt(document.getElementById('inp-sets').value)    || 0;
+
+      if (!name) {
+        document.getElementById('inp-name').classList.add('anim-shake');
+        setTimeout(() => document.getElementById('inp-name').classList.remove('anim-shake'), 350);
+        toast('Saisis le nom de l\'exercice', false);
+        return;
+      }
+      if (reps === 0 && sets === 0) {
+        toast('Ajoute au moins des répétitions ou séries', false);
+        return;
+      }
+
+      // Start timer on first exercise
+      if (currentSession.length === 0) {
+        sessionStart = Date.now();
+        store.saveStart(sessionStart);
+        startTimer();
+      }
+
+      const ex = { id: Date.now().toString(36) + Math.random().toString(36).slice(2,5),
+                   name, weight, reps, sets };
+      currentSession.push(ex);
+      store.saveCurrent(currentSession);
+
+      // Reset form
+      document.getElementById('inp-name').value   = '';
+      document.getElementById('inp-weight').value = '';
+      document.getElementById('inp-reps').value   = '';
+      document.getElementById('inp-sets').value   = '';
+      document.getElementById('inp-name').focus();
+
+      vibrate([8]);
+      renderSession();
+      toast(`${name} ajouté 💪`);
+    }
+
+    // ─────────────────────────────────────────────────────
+    // REMOVE EXERCISE
+    // ─────────────────────────────────────────────────────
+    function removeExercise(id) {
+      const card = document.getElementById(`card-${id}`);
+      if (card) {
+        card.classList.add('card-exit');
+        setTimeout(() => {
+          currentSession = currentSession.filter(e => e.id !== id);
+          store.saveCurrent(currentSession);
+          if (currentSession.length === 0) {
+            sessionStart = null;
+            store.clearStart();
+            stopTimer();
+          }
+          renderSession();
+        }, 200);
+      }
+      vibrate([6, 30, 6]);
+    }
+
+    // ─────────────────────────────────────────────────────
+    // FINISH SESSION
+    // ─────────────────────────────────────────────────────
+    function finishSession() {
+      if (currentSession.length === 0) return;
+
+      const duration = sessionStart ? Date.now() - sessionStart : 0;
+      const session  = {
+        id:        Date.now().toString(36),
+        date:      new Date().toISOString(),
+        duration,
+        exercises: [...currentSession],
+      };
+
+      const sessions = store.getSessions();
+      sessions.unshift(session);
+      store.saveSessions(sessions);
+
+      // Reset state
+      currentSession = [];
+      store.saveCurrent([]);
+      sessionStart = null;
+      store.clearStart();
+      stopTimer();
+      renderSession();
+
+      vibrate([10, 50, 10, 50, 20]);
+      toast('Séance enregistrée ! 🎉');
+    }
+
+    // ─────────────────────────────────────────────────────
+    // RENDER HISTORY
+    // ─────────────────────────────────────────────────────
+    function renderHistory() {
+      const sessions = store.getSessions();
+      const histEmpty = document.getElementById('hist-empty');
+      const histList  = document.getElementById('hist-list');
+
+      if (sessions.length === 0) {
+        histEmpty.classList.remove('hidden');
+        histList.innerHTML = '';
+        return;
+      }
+
+      histEmpty.classList.add('hidden');
+
+      histList.innerHTML = sessions.map((s, idx) => {
+        const d        = new Date(s.date);
+        const dateStr  = d.toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long' });
+        const timeStr  = d.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' });
+        const durMin   = Math.round(s.duration / 60000);
+        const totalVol = s.exercises.reduce((acc, e) => acc + e.weight * e.reps * (e.sets || 1), 0);
+
+        const exerciseRows = s.exercises.map(e => `
+          <div class="flex items-center justify-between py-2 border-b border-white/[.06] last:border-0">
+            <span class="text-[13px] font-medium text-white/80 truncate flex-1 mr-2">${esc(e.name)}</span>
+            <div class="flex items-center gap-1.5 flex-shrink-0">
+              ${e.weight > 0 ? `<span class="text-[12px] text-white/45">${e.weight} kg</span>` : ''}
+              ${e.reps   > 0 ? `<span class="text-[12px] text-white/45">× ${e.reps}</span>` : ''}
+              ${e.sets   > 0 ? `
+                <span class="text-[11px] font-bold text-accent px-2 py-0.5 rounded-lg"
+                      style="background:rgba(0,255,136,.1)">${e.sets} s.</span>` : ''}
+            </div>
+          </div>
+        `).join('');
+
+        return `
+        <div class="glass-card rounded-[26px] overflow-hidden anim-slide-up"
+             style="animation-delay:${idx * 60}ms">
+
+          <!-- Session head -->
+          <div class="px-5 pt-4 pb-3"
+               style="background:linear-gradient(135deg,rgba(0,255,136,.08),rgba(0,102,255,.04))">
+            <div class="flex items-start justify-between mb-3">
+              <div>
+                <p class="text-[10px] font-bold text-white/35 uppercase tracking-[.15em] mb-0.5 capitalize">
+                  ${dateStr}
+                </p>
+                <p class="font-bold text-[16px]">${timeStr}</p>
+              </div>
+              <button onclick="App.deleteSession('${s.id}')"
+                class="w-8 h-8 rounded-xl flex items-center justify-center"
+                style="background:rgba(248,113,113,.1); color:#f87171;"
+                aria-label="Supprimer la séance">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <polyline points="3 6 5 6 21 6"/>
+                  <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/>
+                  <path d="M10 11v6M14 11v6"/>
+                  <path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Stats -->
+            <div class="flex gap-2">
+              <div class="stat-pill">
+                <p class="text-[18px] font-black text-white leading-none">${s.exercises.length}</p>
+                <p class="text-[10px] text-white/40 mt-0.5">exercices</p>
+              </div>
+              ${durMin > 0 ? `
+              <div class="stat-pill">
+                <p class="text-[18px] font-black text-white leading-none">${durMin}</p>
+                <p class="text-[10px] text-white/40 mt-0.5">min</p>
+              </div>` : ''}
+              ${totalVol > 0 ? `
+              <div class="stat-pill">
+                <p class="text-[18px] font-black leading-none" style="color:#00FF88">
+                  ${totalVol >= 1000 ? (totalVol/1000).toFixed(1)+'t' : totalVol+'kg'}
+                </p>
+                <p class="text-[10px] mt-0.5" style="color:rgba(0,255,136,.5)">volume</p>
+              </div>` : ''}
+            </div>
+          </div>
+
+          <!-- Exercise rows -->
+          <div class="px-5 pb-3 pt-1">
+            ${exerciseRows}
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    // ─────────────────────────────────────────────────────
+    // DELETE SESSION
+    // ─────────────────────────────────────────────────────
+    function deleteSession(id) {
+      let sessions = store.getSessions().filter(s => s.id !== id);
+      store.saveSessions(sessions);
+      renderHistory();
+      const n = sessions.length;
+      document.getElementById('header-sub').textContent =
+        n === 0 ? 'Aucune séance' : `${n} séance${n > 1 ? 's' : ''} enregistrée${n > 1 ? 's' : ''}`;
+      vibrate([6, 30, 6]);
+      toast('Séance supprimée');
+    }
+
+    // ─────────────────────────────────────────────────────
+    // UTILS
+    // ─────────────────────────────────────────────────────
+    function esc(str) {
+      const d = document.createElement('div');
+      d.textContent = str;
+      return d.innerHTML;
+    }
+
+    // ─────────────────────────────────────────────────────
+    // KEYBOARD SHORTCUTS
+    // ─────────────────────────────────────────────────────
+    document.getElementById('inp-name').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); document.getElementById('inp-weight').focus(); }
+    });
+    document.getElementById('inp-weight').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); document.getElementById('inp-reps').focus(); }
+    });
+    document.getElementById('inp-reps').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); document.getElementById('inp-sets').focus(); }
+    });
+    document.getElementById('inp-sets').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); addExercise(); }
+    });
+
+    // Buttons
+    document.getElementById('btn-add').addEventListener('click',    addExercise);
+    document.getElementById('btn-finish').addEventListener('click', finishSession);
+
+    // ─────────────────────────────────────────────────────
+    // PREVENT DOUBLE-TAP ZOOM (iOS)
+    // ─────────────────────────────────────────────────────
+    let _lastTap = 0;
+    document.addEventListener('touchend', e => {
+      const now = Date.now();
+      if (now - _lastTap < 280) e.preventDefault();
+      _lastTap = now;
+    }, { passive: false });
+
+    // ─────────────────────────────────────────────────────
+    // INIT
+    // ─────────────────────────────────────────────────────
+    function init() {
+      // Restore persisted session
+      currentSession = store.getCurrent();
+      const savedStart = store.getStart();
+      if (savedStart && currentSession.length > 0) {
+        sessionStart = parseInt(savedStart, 10);
+        startTimer();
+      } else {
+        document.getElementById('timer-dot').style.opacity = '.3';
+      }
+
+      renderSession();
+      switchTab('training');
+    }
+
+    // Public API for inline handlers
+    window.App = { switchTab, removeExercise, deleteSession };
+
+    init();
+
+    // ─────────────────────────────────────────────────────
+    // SERVICE WORKER (PWA offline – inline blob method)
+    // ─────────────────────────────────────────────────────
+    if ('serviceWorker' in navigator) {
+      const swSrc = `
+        const CACHE = 'musclog-v1';
+        self.addEventListener('install',  () => self.skipWaiting());
+        self.addEventListener('activate', e  => e.waitUntil(clients.claim()));
+        self.addEventListener('fetch', e => {
+          e.respondWith(
+            caches.open(CACHE).then(c =>
+              c.match(e.request).then(r => r || fetch(e.request).then(res => {
+                c.put(e.request, res.clone()); return res;
+              }))
+            ).catch(() => caches.match(e.request))
+          );
+        });
+      `;
+      try {
+        const blob   = new Blob([swSrc], { type: 'text/javascript' });
+        const blobUrl = URL.createObjectURL(blob);
+        navigator.serviceWorker.register(blobUrl)
+          .then(() => URL.revokeObjectURL(blobUrl))
+          .catch(() => {});
+      } catch(_) {}
+    }
+
+  })();
+  </script>
+</body>
+</html>
